@@ -13,8 +13,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Plot Held-Out TPR (%) and Stacked TDT (min) for Exp. A vs. Exp. B."
     )
-    parser.add_argument("--tpr-a", type=float, required=True, help="Exp. A held-out TPR (%).")
-    parser.add_argument("--tpr-b", type=float, required=True, help="Exp. B held-out TPR (%).")
+    parser.add_argument("--tpr-a", type=float, required=True, help="Exp. A held-out TPR (%%).")
+    parser.add_argument("--tpr-b", type=float, required=True, help="Exp. B held-out TPR (%%).")
     parser.add_argument(
         "--a-times",
         type=float,
@@ -94,10 +94,11 @@ def main() -> None:
     ax2.legend(loc="upper right", frameon=True)
     ax2.grid(axis="y", linestyle="--", alpha=0.4)
     for idx, total in enumerate(totals):
+        label_txt = f"{total:.4f} min" if total < 0.1 else f"{total:.1f} min"
         ax2.text(
             x[idx],
             total + max_total * 0.03,
-            f"{total:.1f} min",
+            label_txt,
             ha="center",
             va="bottom",
             fontweight="bold",
