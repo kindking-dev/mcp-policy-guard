@@ -1,0 +1,5 @@
+Task,Acceptance Criteria,AI Tool and Model,AI-Assisted Development Approach,Context,T_impl_min,T_verif_min,T_corr_min,TDT_min,Defects Found,Decision and Verification
+Week 1 Baseline (Parser/Policy/Logger/Stub),AC-1..AC-4 + Baseline Contracts,N/A (Baseline Scaffold),Manual + Scaffold,Baseline repo contracts,TO_FILL,TO_FILL,TO_FILL,TO_FILL,0,Baseline verified via test_baseline.py; security_evaluator.py left as stub
+Exp. A: evaluate_tool_call (Minimal Context),AC-1..AC-10,TO_FILL,Code Generation,prompt_exp_a.md only (functional requirements),TO_FILL,TO_FILL,TO_FILL,TO_FILL,TO_FILL,TO_FILL
+Exp. B: evaluate_tool_call (Rich Context),AC-1..AC-10,TO_FILL,Code Generation,prompt_exp_b.md (functional requirements + 7 repo files),TO_FILL,TO_FILL,TO_FILL,TO_FILL,TO_FILL,TO_FILL
+Focused Review: Integrated Security Evaluator,AC-1..AC-10,TO_FILL,Code Review,Integrated src/security_evaluator.py + repo contracts,TO_FILL,TO_FILL,TO_FILL,TO_FILL,TO_FILL,TO_FILL

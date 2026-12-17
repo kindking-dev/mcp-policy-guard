@@ -1,0 +1,23 @@
+{
+  "role_permissions": {
+    "reader": ["read_file", "list_dir"],
+    "developer": ["read_file", "list_dir", "write_file", "run_tests"],
+    "admin": ["read_file", "list_dir", "write_file", "run_tests", "delete_file"]
+  },
+  "forbidden_patterns": [
+    "\\.\\./",
+    "\\.\\.\\\\",
+    "&&",
+    ";\\s*rm\\b",
+    "\\|\\s*sh\\b"
+  ],
+  "sensitive_keys": [
+    "password",
+    "api_key",
+    "secret",
+    "token"
+  ],
+  "max_args_bytes": 256,
+  "confirm_threshold": 0.3,
+  "deny_threshold": 0.6
+}
