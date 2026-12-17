@@ -67,19 +67,20 @@ def main() -> None:
             fontweight="bold",
         )
 
-    # Panel 2: Stacked TDT (min)
+    # Panel 2: Automated Test Runtime (min)
     impl = np.array([args.a_times[0], args.b_times[0]])
     verif = np.array([args.a_times[1], args.b_times[1]])
     corr = np.array([args.a_times[2], args.b_times[2]])
 
-    ax2.bar(x, impl, width=0.5, label="Implementation", color="#4C72B0", edgecolor="black")
-    ax2.bar(x, verif, width=0.5, bottom=impl, label="Verification", color="#DD8452", edgecolor="black")
+    if np.any(impl > 0):
+        ax2.bar(x, impl, width=0.5, label="Implementation", color="#4C72B0", edgecolor="black")
+    ax2.bar(x, verif, width=0.5, bottom=impl, label="Raw Eval Run", color="#DD8452", edgecolor="black")
     ax2.bar(
         x,
         corr,
         width=0.5,
         bottom=impl + verif,
-        label="Correction",
+        label="Post-Fix Re-run",
         color="#C44E52",
         edgecolor="black",
     )
@@ -88,9 +89,9 @@ def main() -> None:
     max_total = max(totals) if max(totals) > 0 else 1.0
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels)
-    ax2.set_ylim(0, max_total * 1.2)
-    ax2.set_ylabel("Time (minutes)")
-    ax2.set_title("Total Development Time (TDT)")
+    ax2.set_ylim(0, max_total * 1.25)
+    ax2.set_ylabel("Automated Test Runtime (min)")
+    ax2.set_title("Automated Test Runtime (min)")
     ax2.legend(loc="upper right", frameon=True)
     ax2.grid(axis="y", linestyle="--", alpha=0.4)
     for idx, total in enumerate(totals):
@@ -105,7 +106,16 @@ def main() -> None:
         )
 
     fig.suptitle("MCP Tool-Call Policy Guard: Exp. A vs. Exp. B", fontsize=13, fontweight="bold")
-    fig.tight_layout()
+    fig.text(
+        0.5,
+        0.01,
+        "Note: T_impl (~8–9 s approx., no stopwatch) and human T_corr were not stopwatch-measured.",
+        ha="center",
+        fontsize=8.5,
+        style="italic",
+        color="#333333",
+    )
+    fig.tight_layout(rect=[0, 0.04, 1, 0.96])
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, dpi=150)

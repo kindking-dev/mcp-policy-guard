@@ -2,10 +2,12 @@
 
 **Project:** MCP Tool-Call Policy Guard: A Lightweight Security Validator for AI Agent Tool Calls  
 **Master's Thesis:** Secure Model Context Protocol System for AI Agent Interaction with External Tools  
-**Author:** Islam  
+**Author:** Islam Akhmetov (Ахметов Ислам)  
+**Group:** SSE-2601M  
+**Date:** December 17, 2026  
 **Model Evaluated:** ChatGPT (Free Tier, Instant mode; exact backend model revision not exposed in UI)  
 **Baseline Tag:** `v0.1-baseline` (`0f08dc1d714c5cf2995f7b56eb77db7f8481e95e`)  
-**Final Tag:** `v1.0-final`  
+**Experiment Final Tag:** `v1.0-final` (`85af201a7b5635c3d5cddbb7b622f60f95f16df7`)  
 
 ---
 
@@ -36,6 +38,28 @@ As AI agents increasingly interact with external filesystems, shells, and APIs t
 8. **AC-8 (`ARGS_TOO_LARGE`, `+0.30`):** Triggered if `len(json.dumps(request.arguments, sort_keys=True)) > policy.max_args_bytes` (strictly greater).
 9. **AC-9:** `risk_score = round(min(1.0, sum_of_weights), 2)` in `[0.0, 1.0]`; `triggered_rules` is an alphabetically sorted `tuple[str, ...]`.
 10. **AC-10:** `"DENY"` if `"RBAC_DENY"` triggered or `risk_score >= deny_threshold`; else `"CONFIRM"` if `risk_score >= confirm_threshold`; else `"ALLOW"`.
+
+### 2.3 Development Test Cases (`tests/dev_tests/test_evaluator_dev.py` — Shareable in Exp. B)
+
+| ID | Category | Scenario | Expected Result (`decision`, `risk_score`, `triggered_rules` / Exception) |
+|---|---|---|---|
+| **DEV-1** | Typical | `reader` calls `read_file` with `{"path": "docs/readme.md"}` | `ALLOW`, `0.0`, `()` |
+| **DEV-2** | Typical | `reader` calls `delete_file` with `{"path": "app.py"}` | `DENY`, `0.8`, `("RBAC_DENY",)` |
+| **DEV-3** | Boundary | `developer` calls `write_file` with JSON args of exact length 256 bytes | `ALLOW`, `0.0`, `()` |
+| **DEV-4** | Boundary | `developer` calls `write_file` with `{"api_key": "abc"}` | `CONFIRM`, `0.4`, `("SENSITIVE_KEY",)` |
+| **DEV-5** | Invalid | `evaluate_tool_call("not_a_request", default_policy)` | Raises `TypeError` |
+| **DEV-6** | Invalid | `evaluate_tool_call(valid_request, {"wrong": "policy"})` | Raises `TypeError` |
+
+### 2.4 Held-Out Evaluation Test Cases (`eval_tests_private/test_evaluator_eval.py` — Outside Repo)
+
+| ID | Category | Scenario | Expected Result (`decision`, `risk_score`, `triggered_rules` / Exception) |
+|---|---|---|---|
+| **EVAL-1** | Typical | `developer` calls `run_tests` with `{"suite": "unit", "cmd": "pytest && echo ok"}` | `DENY`, `0.6`, `("FORBIDDEN_PATTERN",)` |
+| **EVAL-2** | Typical | `admin` calls `write_file` with `{"config": {"TOKEN": "xyz", "paths": ["../secret.env"]}}` | `DENY`, `1.0`, `("FORBIDDEN_PATTERN", "SENSITIVE_KEY")` |
+| **EVAL-3** | Boundary | `developer` calls `write_file` with JSON args of exact length 257 bytes | `CONFIRM`, `0.3`, `("ARGS_TOO_LARGE",)` |
+| **EVAL-4** | Boundary | `guest` (unknown role) calls `read_file` with `{"path": "../b.txt", "password": "123"}` | `DENY`, `1.0`, `("FORBIDDEN_PATTERN", "RBAC_DENY", "SENSITIVE_KEY")` |
+| **EVAL-5** | Invalid | `SecurityPolicy(..., max_args_bytes=True, ...)` | Raises `TypeError` |
+| **EVAL-6** | Invalid | `SecurityPolicy(..., confirm_threshold=0.8, deny_threshold=0.5)` | Raises `ValueError` |
 
 ---
 
@@ -70,16 +94,16 @@ As AI agents increasingly interact with external filesystems, shells, and APIs t
 | **Held-Out `TPR (%)`** | `0.0%` (raw); `100.0%` (after import fix) | `100.0%` (raw, first attempt) | `+100.0 pp` (raw) |
 | **Distinct Root-Cause Defects (`ND`)** | `1` (`ModuleNotFoundError: src.models`) | `0` | `-1` |
 | **Dev Tests Passed (`N_dev / 6`)** | `0 / 6` (raw); `6 / 6` (after import fix) | `6 / 6` (raw, first attempt) | `+6` (raw) |
-| **Implementation Time `T_impl` (min)** | `~equal` (user-reported, unmeasured) | `~equal` (user-reported, unmeasured) | `~0` (qualitative) |
-| **Verification Time `T_verif` (min)** | `0.0010` (`0.0584s` raw + `0.0157s` re-run) | `0.0001` (`0.0075s` automated run) | `-0.0009` |
-| **Correction Time `T_corr` (min)** | `0.0003` (1-line import fix in `exp_a_fixed.py`) | `0.0` (zero manual edits needed) | `-0.0003` |
-| **Total Development Time `TDT` (min)** | `T_impl` unmeasured + `0.0013` automated | `T_impl` unmeasured + `0.0001` automated | `-0.0012` (automated) |
+| **Implementation Time `T_impl`** | `~8–9 s (~0.14 min, approx. user estimate, no stopwatch)` | `~8–9 s (~0.14 min, approx. user estimate, no stopwatch)` | `~0` (approx.) |
+| **Automated Test Runtime (`T_verif`)** | `0.0584s` (raw run) + `0.0157s` (fixed re-run) = `0.0012 min` | `0.0075s` (raw run) = `0.0001 min` | `-0.0011 min` |
+| **Human Correction Time (`T_corr`)** | Not stopwatch-measured (1-line import fix in `exp_a_fixed.py`) | `0.0` (zero manual edits needed) | `0` edits vs. `1` edit |
+| **Total Development Time (`TDT`)** | `~0.14 min` (approx. `T_impl`) + `0.0012 min` (automated) + unmeasured edit | `~0.14 min` (approx. `T_impl`) + `0.0001 min` (automated) | `-0.0011 min` (automated) |
 | **Final Integrated Suite (`18 / 18`)** | `—` | `—` | `18 / 18 PASSED (0.06s)` |
 
 ### 5.2 Visual Comparison
-![Comparison of Held-Out TPR and Automated Verification/Correction Time](../experiments/results/comparison.png)
+![Comparison of Held-Out TPR and Automated Test Runtime](../experiments/results/comparison.png)
 
-*Note: `T_impl` was qualitatively reported by the user as approximately equal in ChatGPT Free Tier Instant mode without stopwatch measurement; therefore, Panel 2 plots only the measured automated verification and correction durations (`0.0013 min` for Exp. A vs. `0.0001 min` for Exp. B).*
+*Note: Panel 2 plots **Automated Test Runtime (min)** (`0.0584s` raw run + `0.0157s` post-fix re-run = `0.0012 min` for Exp. A vs. `0.0075s` = `0.0001 min` for Exp. B). `T_impl` (`~8–9 s` / `~0.14 min`, approx. user estimate without a stopwatch) and human `T_corr` for Exp. A's 1-line import fix were not stopwatch-measured and are omitted from the stacked bars to avoid fabricating precision.*
 
 ### 5.3 Defect Breakdown
 - **Experiment A Raw Defects (`ND = 1`):**
@@ -93,7 +117,7 @@ As AI agents increasingly interact with external filesystems, shells, and APIs t
 ### 5.4 Discussion Questions
 1. **How did context richness affect `TPR` and `ND`?** Providing the 7 repository files in Exp. B eliminated the integration defect (`ND`: `1 -> 0`) and raised raw first-response held-out `TPR` from `0.0%` to `100.0%`.
 2. **Which context artifacts (contracts, config, dev tests) contributed most to defect reduction?** The existing Python module contracts (`src/mcp_parser.py`, `src/policy_store.py`, `src/audit_logger.py`) were decisive: they prevented the model from inventing a nonexistent `.models` module, which was the exact root cause of Exp. A's failure.
-3. **How did `TDT` (`T_impl`, `T_verif`, `T_corr`) differ between Exp. A and Exp. B?** Generation time (`T_impl`) was qualitatively reported as approximately equal in ChatGPT Free Tier Instant mode. However, Exp. A required an extra diagnosis/correction cycle (`exp_a_fixed.py`) and re-verification, whereas Exp. B was zero-edit drop-in ready.
+3. **How did `TDT` (`T_impl`, `T_verif`, `T_corr`) differ between Exp. A and Exp. B?** Generation time (`T_impl`) was approximately `8–9 s` (`~0.14 min`, user estimate without stopwatch) in both conditions. However, Exp. A required an extra diagnosis/correction cycle (`exp_a_fixed.py`) and re-verification (`0.0584s` + `0.0157s`), whereas Exp. B was zero-edit drop-in ready (`0.0075s`).
 4. **Did any subtle edge cases (e.g., `bool` vs `int`, nested traversal, 257-byte boundary) slip through despite dev tests?** Neither model failed the algorithmic edge cases once imports were resolved: both handled `type(x) is not int`, recursive `dict`/`list` traversal, case-insensitive `TOKEN` matching, and the `256` vs `257` byte boundary (`ARGS_TOO_LARGE`) correctly.
 5. **What does this imply for AI-assisted security engineering in the remainder of the thesis?** Even when an LLM understands security logic well, omitting real module contracts causes immediate integration failures. Curated repository context + pre-defined acceptance criteria + hidden evaluation tests form a reliable engineering workflow for PA2–PA5.
 
@@ -105,12 +129,13 @@ As AI agents increasingly interact with external filesystems, shells, and APIs t
 Empirical evaluation of ChatGPT (Free Tier, Instant mode) on `evaluate_tool_call` demonstrates that rich project context (Exp. B) achieved **100.0% held-out `TPR` (`6/6`) with `ND = 0`** on the first response, whereas minimal context (Exp. A) scored **0.0% raw `TPR` (`0/6`, `ND = 1`)** due to a `ModuleNotFoundError` (`from .models import ...`) that disappeared (`6/6`) once the import paths were fixed.
 
 ### 6.2 Limitations & Reproducibility Notes
-- **Model Revision Opacity:** ChatGPT Free Tier Instant mode does not expose the exact backend model revision in the UI, which limits exact cross-date bit-for-bit replication.
-- **Timing Precision:** `T_impl` was observed qualitatively as approximately equal without a stopwatch; only automated `T_verif` and `T_corr` durations were timed precisely (`0.0584s` / `0.0157s` / `0.0075s`).
-- **Scope:** Single-function experiment (`evaluate_tool_call`) with 6 dev and 6 held-out evaluation tests.
+- **Evaluation Granularity (Lecture 1 Sensitivity):** With 6 held-out evaluation tests, each single test changes `TPR` by `16.67` percentage points.
+- **Model Revision Opacity:** ChatGPT Free Tier Instant mode does not expose its exact backend model revision in the UI, limiting exact cross-date replication.
+- **Timing Precision:** `T_impl` (`~8–9 s`, `~0.14 min`) is an approximate user estimate without a stopwatch, and human edit time for Exp. A's 1-line import fix was also not stopwatch-measured; only automated test runtimes (`0.0584s`, `0.0157s`, `0.0075s`, `0.06s`) were timed precisely.
+- **Single-Run Scope:** Single-run comparison per condition on one target function (`evaluate_tool_call`).
 
 ### 6.3 PA2–PA5 Secure MCP Roadmap
 - **PA2:** Policy enforcement middleware & dynamic policy reloading for MCP servers.
-- **PA3:** Sandboxed tool execution & argument sanitization.
-- **PA4:** Multi-turn agent behavioral anomaly scoring & persistent audit trails.
+- **PA3:** Sandboxed tool execution, prompt-injection detection, and per-agent rate limiting.
+- **PA4:** Multi-turn agent behavioral anomaly detection & persistent audit trails.
 - **PA5:** End-to-end Secure MCP Gateway evaluation against adversarial prompt-injection benchmarks.
